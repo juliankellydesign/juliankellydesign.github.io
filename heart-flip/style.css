@@ -330,6 +330,6 @@ body.expanded #graph,body.expanded #graphbar{display:none}
 @media(hover:hover){#like:hover{color:var(--p-like)}}
 #like.on{color:var(--p-like)}
 .like-icon{position:relative;width:22px;height:22px;display:inline-flex}
-#stage #likeArt{position:absolute;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none}
+#stage #likeArt{position:absolute;inset:auto;left:0;top:0;pointer-events:none}
 #like.on .like-icon>i{visibility:hidden}
 @media(max-width:560px){#post{font-size:15px;padding:16px 16px 10px}.post-text{font-size:17px}}
