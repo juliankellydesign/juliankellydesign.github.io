@@ -1,4 +1,10 @@
 'use strict';
+// A cached page can meet scripts from a newer build (or the reverse). Reload the page once to realign them.
+const BUILD='4d28200da7';
+if(BUILD&&document.documentElement.dataset.build!==BUILD){
+  let tried=false;try{tried=sessionStorage.getItem('hf-reload')===BUILD;sessionStorage.setItem('hf-reload',BUILD)}catch{tried=true}
+  if(!tried){fetch(location.href,{cache:'reload'}).catch(()=>{}).finally(()=>location.reload());throw new Error('Heart Flip: reloading to match build '+BUILD)}
+}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const {clamp,copy,round,tracks,sources,ids,label}=Engine;
 const paths={
@@ -31,7 +37,10 @@ const paths={
   timing:'M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 13l3-4m-6-7h6',
   link:'M9 14a4.5 4.5 0 0 1 0-6.5l3-3a4.6 4.6 0 1 1 6.5 6.5L17 12M15 10a4.5 4.5 0 0 1 0 6.5l-3 3A4.6 4.6 0 1 1 5.5 13L7 12'
 };
+// X's own action icons for the post view.
+const xIcons={"reply": ["M1.75 10a8 8 0 0 1 8-8h4.37a8.13 8.13 0 0 1 3.93 15.24L10 21.7V18h-.07a8 8 0 0 1-8.18-8m2 0a6 6 0 0 0 6.14 6H12v2.3l5.09-2.8A6.13 6.13 0 0 0 14.12 4H9.75a6 6 0 0 0-6 6"], "repost": ["M13.1 4q1.65-.01 2.71.06c.73.06 1.37.18 1.96.48a5 5 0 0 1 2.19 2.19 5 5 0 0 1 .48 1.96q.08 1.06.06 2.71v5.05l2.07-1.93 1.36 1.46-4.43 4.14-4.43-4.14 1.36-1.46 2.07 1.93V11.4c0-1.14 0-1.93-.05-2.55a3 3 0 0 0-.27-1.21 3 3 0 0 0-1.32-1.31 3 3 0 0 0-1.21-.28C15.03 6 14.24 6 13.1 6H11V4zM8.93 8.02 7.57 9.48 5.5 7.55v5.05c0 1.14 0 1.93.05 2.55.05.6.15.95.28 1.21a3 3 0 0 0 1.31 1.31c.26.14.61.23 1.22.28s1.4.05 2.54.05H13v2h-2.1q-1.64.02-2.7-.06a5 5 0 0 1-1.97-.48 5 5 0 0 1-2.18-2.19 5 5 0 0 1-.49-1.96q-.08-1.06-.06-2.7V7.54L1.43 9.48.07 8.02 4.5 3.88z"], "heart": ["M17.06 3a5.7 5.7 0 0 1 4.81 3.16c.94 1.9.89 4.36-.54 6.98-1.42 2.61-4.2 5.4-8.83 8.09l-.5.29-.5-.3c-4.62-2.68-7.4-5.47-8.83-8.08S1.2 8.05 2.13 6.16a5.7 5.7 0 0 1 4.8-3.15c1.75-.09 3.56.6 5.07 2.15a6.6 6.6 0 0 1 5.06-2.15m-.1 2c-1.3-.06-2.86.55-4.15 2.3L12 8.4l-.81-1.1C9.9 5.55 8.35 4.94 7.04 5a3.7 3.7 0 0 0-3.12 2.05c-.6 1.2-.67 2.97.5 5.14 1.15 2.1 3.47 4.53 7.58 7 4.1-2.47 6.43-4.9 7.57-7 1.18-2.17 1.1-3.94.5-5.14A3.7 3.7 0 0 0 16.98 5"], "bookmark": ["M18.5 7c0-.72 0-1.2-.03-1.56a2 2 0 0 0-.13-.62 1.5 1.5 0 0 0-.66-.66c-.1-.05-.26-.1-.62-.13S16.22 4 15.5 4h-7c-.72 0-1.2 0-1.56.03s-.52.08-.62.13a1.5 1.5 0 0 0-.66.66c-.05.1-.1.26-.13.62-.03.37-.03.84-.03 1.56v11.33l6.5-3.46 6.5 3.46zm2 14.67L12 17.13l-8.5 4.54V7q-.01-1.03.04-1.72c.04-.48.12-.94.34-1.37a3.5 3.5 0 0 1 1.53-1.53c.43-.22.89-.3 1.37-.34q.7-.05 1.72-.04h7q1.02-.01 1.72.04c.48.04.94.12 1.37.34.66.34 1.2.87 1.53 1.53.22.43.3.89.34 1.37q.05.7.04 1.72z"], "share": ["M5 16c0 .72 0 1.2.03 1.56s.08.52.13.62q.23.43.66.66c.1.05.26.1.62.13.37.03.84.03 1.56.03h8c.72 0 1.2 0 1.56-.03s.52-.08.62-.13q.43-.23.66-.66c.05-.1.1-.26.13-.62.03-.37.03-.84.03-1.56v-2h2v2q.01 1.02-.04 1.72a4 4 0 0 1-.34 1.37 3.5 3.5 0 0 1-1.53 1.53c-.43.22-.89.3-1.37.34q-.7.05-1.72.04H8q-1.03.01-1.72-.04a4 4 0 0 1-1.37-.34 3.5 3.5 0 0 1-1.53-1.53 4 4 0 0 1-.34-1.37Q2.99 17.02 3 16v-2h2z", "m17.7 8.04-1.4 1.42-3.3-3.3V16h-2V6.16l-3.3 3.3-1.4-1.42 5.7-5.7z"]};
 function icon(name,size=17){
+  if(xIcons[name])return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="currentColor">'+xIcons[name].map(d=>'<path d="'+d+'"/>').join('')+'</svg>';
   let content='<path d="'+paths[name]+'"/>';
   if(name==='play')content='<path fill="currentColor" d="M6.8 4.6c0-1 1-1.4 1.8-.9l12 7.4q1.3.9 0 1.8l-12 7.4c-.8.5-1.8.1-1.8-.9Z" stroke="none"/>';
   if(name==='pause')content='<path fill="currentColor" stroke="none" d="M5.5 4h4.7v16H5.5zm8.3 0h4.7v16h-4.7z"/>';
@@ -216,7 +225,26 @@ function setZoom(z){zoom=z;$('#zoom').value=z;$('#zoomtext').textContent=z===1?'
 const zooms=[.5,.75,1,1.25,1.5,2,3];
 // Post preview: the animation plays in place of the like icon at icon size.
 let postMode=false,liked=false,likeOnce=false;
-const ICON=22*19/24;// px width of the finished heart: the outline icon's heart spans 19 of 24 units at 22px
+// Bounds of the outline icon's outer contour in its 24-unit box, drawn at 22px.
+const HEART={x:1.5015,y:3,w:21.0011,h:18.52},ICON=22/24;
+let likeFitKey='',likeFit=null;
+// Measure the finished heart so it lands exactly on the outline icon, whatever the variant or edits.
+function fitLike(a,src){
+  const key=id+twinMode+JSON.stringify(a);
+  if(key===likeFitKey)return likeFit;
+  const n=480,c=document.createElement('canvas');c.width=c.height=n;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.setTransform(n/src.w,0,0,n/src.h,0,0);
+  Engine.draw(ctx,src,a.op-1,false);
+  const d=ctx.getImageData(0,0,n,n).data;let x0=n,x1=-1,y0=n,y1=-1;
+  // Sub-pixel edges: weight the boundary pixels by their coverage.
+  const col=new Float32Array(n),row=new Float32Array(n);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=d[(y*n+x)*4+3];if(v){if(v>col[x])col[x]=v;if(v>row[y])row[y]=v}}
+  for(let i=0;i<n;i++){if(col[i]){if(x0===n)x0=i;x1=i}if(row[i]){if(y0===n)y0=i;y1=i}}
+  if(x1<0){likeFitKey=key;return likeFit={x:0,y:0,w:1,h:1}}
+  const left=x0+1-col[x0]/255,right=x1+col[x1]/255,top=y0+1-row[y0]/255,bottom=y1+row[y1]/255;
+  likeFitKey=key;
+  return likeFit={x:left/n,y:top/n,w:(right-left)/n,h:(bottom-top)/n};
+}
 function setPost(on){
   postMode=on;stage.classList.toggle('post-mode',on);$('#post').hidden=!on;
   $('#postView').setAttribute('aria-pressed',on);
@@ -224,15 +252,20 @@ function setPost(on){
   paint();
 }
 function paintLike(){
-  const a=anim(),c=$('#likeArt'),size=a.w*ICON/200,px=Math.round(size*dpr);
-  if(c.width!==px){c.width=c.height=px;c.style.width=c.style.height=size+'px'}
-  const ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,px,px);
-  const card=$('#post'),fit=Math.min(1,(H-120)/card.offsetHeight,(W-24)/card.offsetWidth);
-  card.style.setProperty('--post-zoom',zoom*Math.max(.4,fit));
+  const a=anim(),c=$('#likeArt'),fit=playing&&likeFit&&likeFitKey.startsWith(id+twinMode+'{')?likeFit:fitLike(a,rendered());
+  // Map the finished heart's bounds onto the outline icon's bounds on both axes.
+  const sw=HEART.w*ICON/fit.w,sh=HEART.h*ICON/fit.h,pw=Math.round(sw*dpr),ph=Math.round(sh*dpr);
+  if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}
+  c.style.width=sw+'px';c.style.height=sh+'px';
+  c.style.left=(HEART.x*ICON-fit.x*sw)+'px';
+  c.style.top=(HEART.y*ICON-fit.y*sh)+'px';
+  const ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,pw,ph);
+  const card=$('#post'),room=Math.min(1,(H-120)/card.offsetHeight,(W-24)/card.offsetWidth);
+  card.style.setProperty('--post-zoom',zoom*Math.max(.4,room));
   const show=liked||playing||frame>.001;
   $('#like').classList.toggle('on',show);
   if(!show)return;
-  const src=rendered();ctx.setTransform(px/src.w,0,0,px/src.h,0,0);
+  const src=rendered();ctx.setTransform(pw/src.w,0,0,ph/src.h,0,0);
   Engine.draw(ctx,src,Math.min(frame,a.op-1),false);
 }
 $('#postView').onclick=()=>setPost(!postMode);
