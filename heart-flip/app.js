@@ -11,6 +11,12 @@ const paths={
   download:'M12 3v12m-5-5 5 5 5-5M3.5 15v4a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-4',
   down:'m6 9 6 6 6-6',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
   compare:'M15 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM22 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
+  post:'M4 4h16v13H9l-5 4Z',
+  reply:'M12 4c4.97 0 9 3.36 9 7.5S16.97 19 12 19c-1 0-2-.13-2.9-.38L4 21l1.4-4A7.1 7.1 0 0 1 3 11.5C3 7.36 7.03 4 12 4Z',
+  repost:'M7 20V8a2 2 0 0 1 2-2h7M3.5 16.5 7 20l3.5-3.5M17 4v12a2 2 0 0 1-2 2H8M20.5 7.5 17 4l-3.5 3.5',
+  heart:'M12 20.5C6.2 17 2.5 13.4 2.5 9A4.75 4.75 0 0 1 12 6.3 4.75 4.75 0 0 1 21.5 9c0 4.4-3.7 8-9.5 11.5Z',
+  bookmark:'M6 3.5h12v17l-6-4.5-6 4.5Z',
+  share:'M12 15V3.5M7.5 8 12 3.5 16.5 8M4 14v5a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 19v-5',
   moon:'M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z',
   sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   contrast:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 3v18M9 4v16M6 6v12',
@@ -38,7 +44,7 @@ $$('[data-icon]').forEach(e=>{
 });
 const storage='hf-studio.01';
 const fresh=name=>({...copy(sources[name]),twin:Twin.defaults()});
-let models=Object.fromEntries(ids.map(name=>[name,fresh(name)])),id='rightDouble',twinMode=false;
+let models=Object.fromEntries(ids.map(name=>[name,fresh(name)])),id='rightDouble',twinMode=true,rendererChosen=false;
 const unedited=Object.fromEntries(ids.map(name=>[name,JSON.stringify(models[name])]));
 try {
   const saved=JSON.parse(localStorage.getItem(storage));
@@ -48,11 +54,13 @@ try {
       model.twin=Twin.migrate(model.twin);
       Twin.output(model,sources[name],true);
     }
-    twinMode=saved.twinMode===true;
+    // Twin paths is the default. Classic sticks only when someone picked it themselves.
+    rendererChosen=saved.rendererChosen===true;
+    twinMode=rendererChosen?saved.twinMode===true:true;
     models=saved.models;id=saved.id;
   }
 }catch{}
-// Open the construction view directly without changing the default for new users.
+// Open the construction view directly.
 if(location.hash==='#twin-paths'){twinMode=true;showPaths=true}
 const anim=()=>models[id], T=()=>tracks(anim());
 const rotating=()=>twinMode&&anim().twin.construction==='rotate';
@@ -82,7 +90,7 @@ function save(){
   clearTimeout(saveTimer);saveTimer=setTimeout(storeNow,230);
 }
 function storeNow(){
-  try{localStorage.setItem(storage,JSON.stringify({id,models,twinMode}))}catch{}
+  try{localStorage.setItem(storage,JSON.stringify({id,models,twinMode,rendererChosen}))}catch{}
 }
 window.addEventListener('pagehide',storeNow);
 function notice(msg){const n=$('#toast');n.textContent=msg;n.classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>n.classList.remove('show'),2200)}
@@ -130,7 +138,7 @@ function clearTwinLink(){
 function setRenderer(twin){
   if(twinMode===twin)return;
   clearTwinLink();
-  twinMode=twin;selectedAnchor=null;
+  twinMode=twin;rendererChosen=true;selectedAnchor=null;
   editEnd();
   rebuild(false);
   save();
@@ -170,6 +178,7 @@ function paint(){
   if(marker)showPoint(marker);
   moveGraphCursor();
   if(showPaths)drawPaths();
+  if(postMode)paintLike();
 }
 function play(on){
   playing=on;lastTick=performance.now();
@@ -184,7 +193,7 @@ function tick(time){
   if(!playing)return;
   const a=anim();frame+=Math.max(0,time-lastTick)*a.fr*speed/1000;lastTick=time;
   if(frame>=a.op){
-    if(loop)frame%=a.op;else{frame=a.op-1;play(false)}
+    if(loop&&!likeOnce)frame%=a.op;else{frame=a.op-1;likeOnce=false;play(false)}
   }
   paint();
   if(playing)play.raf=requestAnimationFrame(tick);
@@ -205,6 +214,35 @@ stage.onclick=e=>{
 };
 function setZoom(z){zoom=z;$('#zoom').value=z;$('#zoomtext').textContent=z===1?'Fit':Math.round(z*100)+'%';$('#zless').disabled=z===.5;$('#zmore').disabled=z===3;paint()}
 const zooms=[.5,.75,1,1.25,1.5,2,3];
+// Post preview: the animation plays in place of the like icon at icon size.
+let postMode=false,liked=false,likeOnce=false;
+const ICON=22*19/24;// px width of the finished heart: the outline icon's heart spans 19 of 24 units at 22px
+function setPost(on){
+  postMode=on;stage.classList.toggle('post-mode',on);$('#post').hidden=!on;
+  $('#postView').setAttribute('aria-pressed',on);
+  if(on){liked=false;likeOnce=false;play(false);frame=0;$('#like').setAttribute('aria-pressed',false);$('#likes').textContent='789'}
+  paint();
+}
+function paintLike(){
+  const a=anim(),c=$('#likeArt'),size=a.w*ICON/200,px=Math.round(size*dpr);
+  if(c.width!==px){c.width=c.height=px;c.style.width=c.style.height=size+'px'}
+  const ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,px,px);
+  const card=$('#post'),fit=Math.min(1,(H-120)/card.offsetHeight,(W-24)/card.offsetWidth);
+  card.style.setProperty('--post-zoom',zoom*Math.max(.4,fit));
+  const show=liked||playing||frame>.001;
+  $('#like').classList.toggle('on',show);
+  if(!show)return;
+  const src=rendered();ctx.setTransform(px/src.w,0,0,px/src.h,0,0);
+  Engine.draw(ctx,src,Math.min(frame,a.op-1),false);
+}
+$('#postView').onclick=()=>setPost(!postMode);
+// Resetting the variant also clears the like.
+$('#reset').addEventListener('click',()=>{if(postMode&&liked){liked=likeOnce=false;$('#like').setAttribute('aria-pressed',false);$('#likes').textContent='789';paint()}});
+$('#like').onclick=e=>{
+  e.stopPropagation();liked=!liked;
+  $('#like').setAttribute('aria-pressed',liked);$('#likes').textContent=liked?'790':'789';
+  if(liked){frame=0;likeOnce=true;play(true)}else{likeOnce=false;play(false);frame=0;paint()}
+};
 $('#zoom').onchange=e=>setZoom(+e.target.value);
 $('#zless').onclick=()=>setZoom(zooms[Math.max(0,zooms.indexOf(zoom)-1)]);
 $('#zmore').onclick=()=>setZoom(zooms[Math.min(6,zooms.indexOf(zoom)+1)]);
@@ -217,7 +255,7 @@ function applyTheme(theme,save){
   document.documentElement.dataset.theme=theme;
   button.innerHTML=icon(dark?'sun':'moon');button.title=(dark?'Light':'Dark')+' mode (D)';
   button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',dark);
-  $('meta[name=theme-color]').content=dark?'#121212':'#ffffff';
+  $('meta[name=theme-color]').content=dark?'#111111':'#ffffff';
   setStageDark(dark);
   if(save)try{localStorage.setItem('hf-theme',theme)}catch{}
 }
@@ -705,11 +743,12 @@ document.addEventListener('keydown',e=>{
   if(e.key.toLowerCase()==='f')expand();
   if(e.key.toLowerCase()==='p')$('#pathToggle').click();
   if(e.key.toLowerCase()==='d')$('#appTheme').click();
+  if(e.key.toLowerCase()==='v')$('#postView').click();
 });
 initGraph();
 const compact=matchMedia('(max-height:550px) and (orientation:landscape)');
-compact.addEventListener('change',()=>toggleTimeline(!compact.matches));
-toggleTimeline(!compact.matches);
+compact.addEventListener('change',()=>{if(compact.matches)toggleTimeline(false)});
+toggleTimeline(false);
 rebuild();resize();
 applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 new ResizeObserver(()=>{resize();paintCurve()}).observe(stage);

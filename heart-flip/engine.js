@@ -111,7 +111,7 @@ const Engine = (() => {
         }
         ctx.closePath();
       }
-      ctx.fillStyle=ghost?'#8292ad':hex(fill.c.k);
+      ctx.fillStyle=ghost?'#999999':hex(fill.c.k);
       ctx.globalAlpha=fill.o.k*l.ks.o.k*tr.o.k/1e6;
       ctx.fill();
       ctx.restore();
