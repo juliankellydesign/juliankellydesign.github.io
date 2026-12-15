@@ -1,5 +1,5 @@
 @font-face{font-family:Inter;src:url(400Regular.woff)}@font-face{font-family:Inter;src:url(700Bold.woff);font-weight:650 900}
-:root{--ink:#19191b;--line:#e5e5e8;--faint:#f5f5f7;--muted:#6e6f77;--pink:#f9167c;--active:#d50c68;--soft:#fff0f7;--mono:"SFMono-Regular","Liberation Mono",monospace;--header:72px;--pad:24px;--track:34px;--ruler:32px}
+:root{--ink:#19191b;--line:#e5e5e8;--faint:#f5f5f7;--muted:#6e6f77;--pink:#f9167c;--active:#d50c68;--soft:#fff0f7;--g-grid:#e9e9ee;--g-arm:#898992;--g-point:#202024;--g-handle:#28282c;--g-pin:#38383e;--g-fill:white;--mono:"SFMono-Regular","Liberation Mono",monospace;--header:72px;--pad:24px;--track:34px;--ruler:32px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:Inter,Arial,sans-serif;color:var(--ink);background:white;letter-spacing:-.015em;overflow:hidden;-webkit-text-size-adjust:100%}
 body{height:100dvh;font-size:14px}

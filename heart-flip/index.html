@@ -7,6 +7,8 @@
 <title>Heart Flip · Lottie playground</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 29C7 23 1 18 1 11A8 8 0 0 1 16 7A8 8 0 0 1 31 11C31 18 25 23 16 29Z' fill='%23F9167C'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dark.css">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('hf-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
 <script defer src="originals.js"></script>
 <script defer src="engine.js"></script>
 <script defer src="twin.js"></script>
@@ -18,7 +20,7 @@
 <header>
   <div class="brand">Heart Flip</div>
   <div id="variants" role="group" aria-label="Animation"></div>
-  <nav><button id="undo" data-icon="undo" title="Undo (⌘Z)"></button><button id="redo" data-icon="redo" title="Redo (⇧⌘Z)"></button>
+  <nav><button id="appTheme" title="Dark mode"></button><i class="sep"></i><button id="undo" data-icon="undo" title="Undo (⌘Z)"></button><button id="redo" data-icon="redo" title="Redo (⇧⌘Z)"></button>
   <i class="sep"></i>
   <button id="reset" data-icon="reset" title="Reset this variant"><span>Reset</span></button>
   <div class="popup-anchor">
@@ -45,7 +47,7 @@
       </div>
       <div class="tools ne">
         <div class="control"><button id="compare" data-icon="compare" aria-pressed="false" title="Overlay the original animation"><span>Original</span></button></div>
-        <div class="control"><button id="grid" data-icon="grid" title="Toggle dot grid" aria-pressed="true"></button><button id="theme" data-icon="contrast" title="Light or dark background"></button><button id="focus" data-icon="expand" title="Expand preview (F)"></button></div>
+        <div class="control"><button id="grid" data-icon="grid" title="Toggle dot grid" aria-pressed="true"></button><button id="theme" data-icon="contrast" title="Preview background"></button><button id="focus" data-icon="expand" title="Expand preview (F)"></button></div>
       </div>
       <div class="pathTools">
         <div class="view-toggle" id="renderMode" role="group" aria-label="Heart renderer for preview and export">

@@ -11,6 +11,8 @@ const paths={
   download:'M12 3v12m-5-5 5 5 5-5M3.5 15v4a1.5 1.5 0 0 0 1.5 1.5h14a1.5 1.5 0 0 0 1.5-1.5v-4',
   down:'m6 9 6 6 6-6',minus:'M5 12h14',plus:'M5 12h14M12 5v14',
   compare:'M15 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0ZM22 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z',
+  moon:'M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z',
+  sun:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
   contrast:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM12 3v18M9 4v16M6 6v12',
   expand:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',small:'M4 9h5V4m6 0v5h5M9 20v-5H4m11 5v-5h5',
   prev:'M5 5v14M19 5 9 12l10 7Z',next:'M19 5v14M5 5l10 7-10 7Z',
@@ -208,7 +210,19 @@ $('#zless').onclick=()=>setZoom(zooms[Math.max(0,zooms.indexOf(zoom)-1)]);
 $('#zmore').onclick=()=>setZoom(zooms[Math.min(6,zooms.indexOf(zoom)+1)]);
 $('#compare').onclick=e=>{overlay=!overlay;e.currentTarget.setAttribute('aria-pressed',overlay);paint();if(overlay)notice('Original overlaid in gray')};
 $('#grid').onclick=e=>{grid=!grid;e.currentTarget.setAttribute('aria-pressed',grid);stage.classList.toggle('grid',grid)};
-$('#theme').onclick=e=>e.currentTarget.setAttribute('aria-pressed',stage.classList.toggle('dark'));
+function setStageDark(on){stage.classList.toggle('dark',on);$('#theme').setAttribute('aria-pressed',on);paint()}
+$('#theme').onclick=()=>setStageDark(!stage.classList.contains('dark'));
+function applyTheme(theme,save){
+  const dark=theme==='dark',button=$('#appTheme');
+  document.documentElement.dataset.theme=theme;
+  button.innerHTML=icon(dark?'sun':'moon');button.title=(dark?'Light':'Dark')+' mode (D)';
+  button.setAttribute('aria-label',button.title);button.setAttribute('aria-pressed',dark);
+  $('meta[name=theme-color]').content=dark?'#121212':'#ffffff';
+  setStageDark(dark);
+  if(save)try{localStorage.setItem('hf-theme',theme)}catch{}
+}
+$('#appTheme').onclick=()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark',true);
+
 function expand(){
   const on=document.body.classList.toggle('expanded');$('#focus').innerHTML=icon(on?'small':'expand');$('#focus').title=(on?'Exit':'Expand')+' preview (F)';$('#focus').setAttribute('aria-label',$('#focus').title);
 }
@@ -480,15 +494,15 @@ function renderCurve(){
   const circle=(at,r,fill,stroke='none',sw=1.5,attr='')=>'<circle cx="'+at[0]+'" cy="'+at[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" '+attr+'/>';
   let markup='';
   for(let i=0;i<=8;i++){
-    const x=pos(i/8,0)[0];markup+=path('M'+x+' 0V'+h,'#e9e9ee');
+    const x=pos(i/8,0)[0];markup+=path('M'+x+' 0V'+h,'var(--g-grid)');
   }
-  for(let i=0;i<=4;i++)markup+=path('M0 '+pos(0,i/4)[1]+'H'+w,'#e9e9ee');
-  markup+=path('M'+start+'L'+one+'M'+finish+'L'+two,'#898992',1.4);
+  for(let i=0;i<=4;i++)markup+=path('M0 '+pos(0,i/4)[1]+'H'+w,'var(--g-grid)');
+  markup+=path('M'+start+'L'+one+'M'+finish+'L'+two,'var(--g-arm)',1.4);
   markup+=path('M'+start+'C'+one+' '+two+' '+finish,'var(--pink)',2.5);
-  for(const pt of [start,finish])markup+=circle(pt,3.5,'#202024');
-  markup+='<circle id="curvepoint" r="4" fill="var(--pink)" stroke="white" stroke-width="1.5" visibility="hidden"/>';
+  for(const pt of [start,finish])markup+=circle(pt,3.5,'var(--g-point)');
+  markup+='<circle id="curvepoint" r="4" fill="var(--pink)" stroke="var(--g-fill)" stroke-width="1.5" visibility="hidden"/>';
   for(const [i,pt] of [one,two].entries()){
-    markup+=circle(pt,5.2,'white','#28282c',1.8)+circle(pt,14,'transparent','none',0,'data-handle="'+i+'"');
+    markup+=circle(pt,5.2,'var(--g-fill)','var(--g-handle)',1.8)+circle(pt,14,'transparent','none',0,'data-handle="'+i+'"');
   }
   el.innerHTML=markup;
   showPoint($('#curvepoint'));
@@ -690,12 +704,14 @@ document.addEventListener('keydown',e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?10:1))}
   if(e.key.toLowerCase()==='f')expand();
   if(e.key.toLowerCase()==='p')$('#pathToggle').click();
+  if(e.key.toLowerCase()==='d')$('#appTheme').click();
 });
 initGraph();
 const compact=matchMedia('(max-height:550px) and (orientation:landscape)');
 compact.addEventListener('change',()=>toggleTimeline(!compact.matches));
 toggleTimeline(!compact.matches);
 rebuild();resize();
+applyTheme(document.documentElement.dataset.theme==='dark'?'dark':'light');
 new ResizeObserver(()=>{resize();paintCurve()}).observe(stage);
 new ResizeObserver(()=>paintCurve()).observe(pane);
 
