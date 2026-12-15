@@ -99,7 +99,7 @@ function renderGraph(){
     })();
     targets+=`<circle class="plotkey-hit" cx="${px}" cy="${py}" r="${coincident?4:9}" fill="transparent" data-knot="${i}"><title>${title} · Drag to change value</title></circle>`;
   }
-  svg.innerHTML=`<defs><linearGradient id="underCurve" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${top}) scale(1 ${bottom-top})"><stop stop-color="#f9167c" stop-opacity=".10"/><stop offset="1" stop-color="#f9167c" stop-opacity="0"/></linearGradient></defs>${grid}${shade}${lines}${curve}${tangents}${knots}<g id="timepin" pointer-events="none"><line y1="${top-5}" y2="${bottom+3}" stroke="#38383e" stroke-width="1" stroke-dasharray="3 3"/><circle id="timepoint" r="4.4" fill="#202023" stroke="white" stroke-width="1.5"/></g>${targets}`;
+  svg.innerHTML=`<defs><linearGradient id="underCurve" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${top}) scale(1 ${bottom-top})"><stop stop-color="#f9167c" stop-opacity=".10"/><stop offset="1" stop-color="#f9167c" stop-opacity="0"/></linearGradient></defs>${grid}${shade}${lines}${curve}${tangents}${knots}<g id="timepin" pointer-events="none"><line y1="${top-5}" y2="${bottom+3}" stroke="var(--g-pin)" stroke-width="1" stroke-dasharray="3 3"/><circle id="timepoint" r="4.4" fill="var(--g-point)" stroke="var(--g-fill)" stroke-width="1.5"/></g>${targets}`;
   moveGraphCursor();
 }
 function moveGraphCursor(){
